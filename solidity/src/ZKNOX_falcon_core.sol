@@ -64,7 +64,7 @@ function falcon_normalize(
     uint256 norm = 0;
 
     assembly {
-        for { let offset := 32 } gt(16384, offset) { offset := add(offset, 32) } {
+        for { let offset := 32 } gt(16416, offset) { offset := add(offset, 32) } {
             let s1i := addmod(mload(add(hashed, offset)), sub(q, mload(add(s1, offset))), q) //s1[i] = addmod(hashed[i], q - s1[i], q);
             let cond := gt(s1i, qs1) //s1[i] > qs1 ?
             s1i := add(mul(cond, sub(q, s1i)), mul(sub(1, cond), s1i))
@@ -83,11 +83,15 @@ function falcon_normalize(
             }
         }
 
-        for { let offset := add(s1, 32) } gt(16384, offset) { offset := add(offset, 32) } {
-            let s1i := mload(offset) //s1[i]
-            let cond := gt(s1i, qs1) //s1[i] > qs1 ?
-            s1i := add(mul(cond, sub(q, s1i)), mul(sub(1, cond), s1i))
-            norm := add(norm, mul(s1i, s1i))
+        for { let offset := 32 } gt(16416, offset) { offset := add(offset, 32) } {
+            let s2i := mload(add(s1, offset)) //s2[i]
+            if iszero(lt(s2i, q)) {
+                norm := sigBound
+                break
+            }
+            let cond := gt(s2i, qs1) //s2[i] > qs1 ?
+            s2i := add(mul(cond, sub(q, s2i)), mul(sub(1, cond), s2i))
+            norm := add(norm, mul(s2i, s2i))
         }
 
         result := gt(sigBound, norm) //norm < SigBound ?
